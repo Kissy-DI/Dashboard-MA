@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard de resultados · CANVAS UTEM</title>
+<style>
+:root{
+  --bg:#f1eefb; --card:#ffffff; --ink:#1d2433; --muted:#4f5668; --line:#d9d3ec;
+  --ok:#2c7a73; --ok-bg:#bfe9e1; --ok-txt:#15514b; --ok-ink:#15514b;
+  --mid:#9a5a00; --mid-bg:#ffe2b3; --mid-txt:#6e3f00;
+  --bad:#b3362c; --bad-bg:#ffd3d6; --bad-txt:#85201a;
+  --item:#4558b5; --item-bg:#cdd6ff;
+  --track:#ece8f7; --accent:#5a4bb0; --accent-bg:#e4defa; --ref:#1d2433;
+  --k1:#d3f1ec; --k2:#dfe4ff; --k3:#ffe9c7; --k4:#fddde8;
+  --hd1:#e6defa; --hd2:#d8f1ee;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#15121f; --card:#201c2e; --ink:#f1eefb; --muted:#c3bdd6; --line:#3b3553;
+    --ok:#7fd6cb; --ok-bg:#1f4a45; --ok-txt:#bff0e9; --ok-ink:#bff0e9;
+    --mid:#f4b660; --mid-bg:#4a3512; --mid-txt:#ffd9a0;
+    --bad:#ff9a92; --bad-bg:#4d2022; --bad-txt:#ffc9c4;
+    --item:#a5b4ff; --item-bg:#2c3566;
+    --track:#2b2640; --accent:#b3a6ff; --accent-bg:#332c5a; --ref:#f1eefb;
+    --k1:#1f3d3a; --k2:#262d57; --k3:#47341a; --k4:#4a2538;
+    --hd1:#2b2450; --hd2:#1d3b3a;
+  }
+}
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:16px}
+header.top{background:linear-gradient(120deg,var(--hd1),var(--hd2));border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px}
+header.top h1{margin:0 0 4px;font-size:1.5rem;line-height:1.25}
+header.top .sub{margin:0 0 14px;color:var(--muted)}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 18px;margin:0}
+.meta div{min-width:0}
+.meta dt{font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.meta dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.meta .wide{grid-column:1/-1}
+.toolbar{display:flex;justify-content:flex-end;margin:0 0 12px}
+button.btn{font:inherit;font-weight:600;color:var(--accent);background:var(--card);border:2px solid var(--accent);border-radius:10px;padding:8px 14px;cursor:pointer;min-height:44px}
+button.btn{background:var(--accent-bg)}
+button.btn:hover{background:var(--accent);color:#fff}
+button.btn:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+.kpi{border:1px solid var(--line);border-radius:14px;padding:16px}
+.kpi:nth-child(1){background:var(--k1)}.kpi:nth-child(2){background:var(--k2)}.kpi:nth-child(3){background:var(--k3)}.kpi:nth-child(4){background:var(--k4)}
+.kpi .v{font-size:2.1rem;font-weight:700;line-height:1.1}
+.kpi .l{color:var(--muted);font-size:.95rem;margin-top:4px}
+.kpi .n{color:var(--muted);font-size:.8rem;margin-top:2px}
+section.card{background:var(--card);border:1px solid var(--line);border-top:6px solid var(--accent);border-radius:14px;padding:18px;margin-bottom:16px}
+#s-logro{border-top-color:var(--ok)}#s-niveles{border-top-color:var(--item)}#s-dif{border-top-color:var(--mid)}#s-hist{border-top-color:var(--accent)}#s-apoyo{border-top-color:var(--bad)}#s-obs{border-top-color:var(--ok)}
+section.card h2{margin:0 0 4px;font-size:1.2rem}
+section.card p.desc{margin:0 0 14px;color:var(--muted);font-size:.95rem}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 12px;font-size:.9rem}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:18px;height:14px;border-radius:3px;border:1px solid var(--ink)}
+.sw.ok{background:var(--ok-bg);border-color:var(--ok)}
+.sw.mid{background:repeating-linear-gradient(45deg,var(--mid) 0 4px,var(--mid-bg) 4px 8px)}
+.sw.bad{background:radial-gradient(var(--bad) 40%,transparent 45%) 0 0/6px 6px,var(--bad-bg)}
+.sw.bar{background:var(--item-bg);border-color:var(--item)}
+.refkey{display:inline-block;width:0;height:16px;border-left:3px dashed var(--ref)}
+
+/* barras horizontales */
+.hrow{margin:0 0 16px}
+.hrow .name{font-weight:600;overflow-wrap:anywhere}
+.hrow .name small{display:block;font-weight:400;color:var(--muted)}
+.hrow .info{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin:4px 0}
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:700;border-radius:999px;padding:2px 10px;border:2px solid currentColor;font-size:.9rem}
+.badge.ok{color:var(--ok-txt);background:var(--ok-bg);border-color:var(--ok)}
+.badge.mid{color:var(--mid-txt);background:var(--mid-bg);border-color:var(--mid)}
+.badge.bad{color:var(--bad-txt);background:var(--bad-bg);border-color:var(--bad)}
+.pct{font-weight:700;font-size:1.05rem}
+.track{position:relative;height:30px;background:var(--track);border-radius:6px}
+.track .fill{position:absolute;inset:0 auto 0 0;border-radius:6px 0 0 6px;background:var(--ok-bg);box-shadow:inset 0 0 0 2px var(--ok);cursor:pointer}
+.track .fill.mid{background:repeating-linear-gradient(45deg,var(--mid) 0 6px,var(--mid-bg) 6px 12px);box-shadow:inset 0 0 0 2px var(--mid)}
+.track .fill.bad{background:radial-gradient(var(--bad) 40%,transparent 45%) 0 0/8px 8px,var(--bad-bg);box-shadow:inset 0 0 0 2px var(--bad)}
+.track .fill.item{background:var(--item-bg);box-shadow:inset 0 0 0 2px var(--item)}
+.track .fill.out{background:repeating-linear-gradient(135deg,var(--mid) 0 6px,var(--mid-bg) 6px 12px);box-shadow:inset 0 0 0 2px var(--mid)}
+.track .ref{position:absolute;top:-3px;bottom:-3px;border-left:3px dashed var(--ref);pointer-events:none}
+.axis{position:relative;height:22px;font-size:.8rem;color:var(--muted);margin-bottom:2px}
+.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap;top:0}
+.axis span.l{transform:none}
+.axis span.r{transform:translateX(-100%)}
+.grp{margin:18px 0 4px;font-weight:700;border-bottom:1px solid var(--line);padding-bottom:4px;overflow-wrap:anywhere}
+.grp:first-of-type{margin-top:0}
+
+/* apiladas */
+.stack{display:flex;height:40px;border-radius:6px;overflow:hidden;background:var(--track);border:1px solid var(--line)}
+.seg{display:flex;align-items:center;justify-content:center;min-width:0;cursor:pointer;position:relative}
+.seg.ok{background:var(--ok-bg);box-shadow:inset 0 0 0 2px var(--ok)}
+.seg.mid{background:repeating-linear-gradient(45deg,var(--mid) 0 6px,var(--mid-bg) 6px 12px)}
+.seg.bad{background:radial-gradient(var(--bad) 40%,transparent 45%) 0 0/8px 8px,var(--bad-bg)}
+.seg b{background:var(--card);color:var(--ink);border:2px solid var(--ink);border-radius:999px;padding:0 7px;font-size:.85rem;white-space:nowrap;line-height:1.4}
+.seg.ok b{border-color:var(--ok)}
+
+svg{display:block;width:100%;height:auto}
+svg text{fill:var(--ink);font-family:inherit}
+svg .m{fill:var(--muted)}
+.hbar{cursor:pointer}
+
+/* tablas */
+details.data{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+details.data summary{cursor:pointer;font-weight:600;color:var(--accent);min-height:32px}
+.tw{overflow-x:auto;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-bg)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.sup td ul{margin:0;padding-left:18px}
+.risk{font-weight:700;color:var(--bad)}
+.obs{margin:0;padding:0;list-style:none;counter-reset:o}
+.obs li:nth-child(odd){background:var(--k1)}.obs li:nth-child(even){background:var(--k2)}
+.obs li{counter-increment:o;position:relative;padding:12px 14px 12px 52px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
+.obs li::before{content:counter(o);position:absolute;left:12px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+.obs .tag{display:inline-block;font-size:.8rem;font-weight:700;border:2px solid var(--ink);color:var(--ink);background:var(--card);border-radius:6px;padding:0 6px;margin-bottom:4px}
+.obs p{margin:4px 0}
+.note{color:var(--muted);font-size:.9rem}
+.filterbar{position:sticky;top:0;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.filterbar .ft{font-weight:700;margin:0 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-weight:600;color:var(--ink);background:var(--card);border:2px solid var(--accent);border-radius:999px;padding:6px 14px;min-height:44px;cursor:pointer}
+.chip:hover{background:var(--accent-bg)}
+.chip[aria-pressed="true"]{background:var(--accent);color:#fff}
+.chip[aria-pressed="true"]::before{content:"✔ "}
+.filterbar .fsel{margin:8px 0 0;color:var(--muted);font-size:.92rem;overflow-wrap:anywhere}
+.fnote{display:none;font-size:.85rem;color:var(--muted);border:1px dashed var(--line);border-radius:8px;padding:2px 8px;margin:0 0 10px}
+body.filtered .fnote{display:block}
+[hidden]{display:none!important}
+#tip{position:fixed;z-index:10;max-width:300px;background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:8px;font-size:.88rem;line-height:1.35;pointer-events:none;display:none;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+footer{color:var(--muted);font-size:.85rem;padding:4px 2px 24px}
+@media (max-width:560px){
+  .wrap{padding:10px}
+  header.top h1{font-size:1.25rem}
+  .kpi .v{font-size:1.8rem}
+  .seg b{font-size:.75rem;padding:0 4px}
+}
+@media print{ #tip{display:none!important} details.data{display:block} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <h1>Resultados de la evaluación · Metodologías activas y Canvas UTEM</h1>
+  <p class="sub">Docentes universitarios · Panel de resultados del curso</p>
+  <dl class="meta">
+    <div><dt>Asignatura</dt><dd>CANVAS UTEM</dd></div>
+    <div><dt>Nivel</dt><dd>Avanzado</dd></div>
+    <div><dt>Instrumento</dt><dd id="m-instr"></dd></div>
+    <div><dt>Estudiantes</dt><dd id="m-n"></dd></div>
+    <div><dt>Ítems</dt><dd id="m-i"></dd></div>
+    <div class="wide"><dt>Objetivo de aprendizaje</dt><dd id="m-obj"></dd></div>
+  </dl>
+</header>
+
+<div class="filterbar" role="group" aria-labelledby="ftitle">
+  <p class="ft" id="ftitle">Ver un indicador a la vez</p>
+  <div class="chips" id="chips"></div>
+  <p class="fsel" id="fsel"></p>
+</div>
+
+<div class="toolbar"><button class="btn" id="toggleAll" type="button" aria-pressed="false">Ver datos de todos los gráficos</button></div>
+
+<div class="kpis" id="kpis"></div>
+
+<section class="card" id="s-logro">
+  <h2>Logro promedio por indicador</h2>
+  <p class="desc">Porcentaje de logro promedio del curso. Las líneas punteadas marcan los umbrales de nivel.</p>
+  <div class="legend">
+    <span><i class="sw ok"></i>✔ Logrado (≥ 75 %)</span>
+    <span><i class="sw mid"></i>◐ Parcialmente logrado (≥ 50 %)</span>
+    <span><i class="sw bad"></i>✖ No logrado (&lt; 50 %)</span>
+    <span><i class="refkey"></i>Umbrales 50 % y 75 %</span>
+  </div>
+  <div id="c-logro"></div>
+  <details class="data"><summary>Ver datos</summary><div class="tw" id="t-logro"></div></details>
+</section>
+
+<section class="card" id="s-niveles">
+  <h2>Estudiantes por nivel de logro en cada indicador</h2>
+  <p class="desc">Cantidad de estudiantes en cada nivel. Cada barra suma el total de estudiantes evaluados.</p>
+  <div class="legend">
+    <span><i class="sw ok"></i>✔ Logrado</span>
+    <span><i class="sw mid"></i>◐ Parcialmente logrado</span>
+    <span><i class="sw bad"></i>✖ No logrado</span>
+  </div>
+  <div id="c-niveles"></div>
+  <details class="data"><summary>Ver datos</summary><div class="tw" id="t-niveles"></div></details>
+</section>
+
+<section class="card" id="s-dif">
+  <h2>Dificultad por ítem, agrupada por indicador</h2>
+  <p class="desc">Dificultad = promedio obtenido ÷ puntaje máximo (cerca de 1: casi todos obtienen el puntaje; cerca de 0: casi nadie). Las líneas marcan 0,30 y 0,85.</p>
+  <div class="legend">
+    <span><i class="sw bar"></i>Dentro del rango 0,30 a 0,85</span>
+    <span><i class="sw mid"></i>⚠ Fuera del rango</span>
+    <span><i class="refkey"></i>Líneas en 0,30 y 0,85</span>
+  </div>
+  <div id="c-dif"></div>
+  <details class="data"><summary>Ver datos</summary><div class="tw" id="t-dif"></div></details>
+</section>
+
+<section class="card" id="s-hist">
+  <p class="fnote">Esta sección no cambia con el filtro: muestra todos los indicadores.</p>
+  <h2>Distribución de notas</h2>
+  <p class="desc">Cantidad de estudiantes por tramo de nota (escala 1,0 a 7,0, exigencia 60 %). La línea punteada marca la nota 4,0.</p>
+  <div class="legend">
+    <span><i class="sw bad"></i>✖ Nota bajo 4,0</span>
+    <span><i class="sw bar"></i>✔ Nota 4,0 o más</span>
+    <span><i class="refkey"></i>Nota 4,0</span>
+  </div>
+  <div id="c-hist"></div>
+  <details class="data"><summary>Ver datos</summary><div class="tw" id="t-hist"></div></details>
+</section>
+
+<section class="card" id="s-apoyo">
+  <p class="fnote">Esta sección no cambia con el filtro: muestra todos los indicadores.</p>
+  <h2>Estudiantes que requieren apoyo</h2>
+  <p class="desc">Criterio: nota bajo 4,0 o dos o más indicadores en nivel No logrado. Solo se muestran códigos.</p>
+  <div class="tw" id="t-apoyo"></div>
+</section>
+
+<section class="card" id="s-obs">
+  <p class="fnote">Esta sección no cambia con el filtro: muestra todos los indicadores.</p>
+  <h2>Para la decisión de mejora</h2>
+  <p class="desc">Preguntas para el docente a partir de los datos de la planilla. No son conclusiones.</p>
+  <ul class="obs" id="obs"></ul>
+  <p class="note" id="obs-note"></p>
+</section>
+
+<footer>Datos: planilla de resultados cargada en este archivo (puntajes por ítem, solo códigos de estudiante). Nota calculada en escala 1,0 a 7,0 con exigencia de 60 % para el 4,0, redondeada a un decimal como en la planilla.<br><strong>Datos anonimizados. Dashboard elaborado con apoyo de IA y revisado por el docente.</strong></footer>
+</div>
+<div id="tip" role="tooltip"></div>
+
+<script>
+/* ===== Datos incluidos (de la planilla) ===== */
+var SPEC={instrumento:"Rúbrica analítica",
+  objetivo:"Seleccionar la estrategia o metodología pertinente en el desarrollo de la propuesta de innovación pedagógica en CANVAS-UTEM",
+  exigencia:0.60,logrado:0.75,parcial:0.50,total:100,difLow:0.30,difHigh:0.85};
+var INDS=[
+ {n:1,name:"Identifica el problema, los estudiantes y el contexto"},
+ {n:2,name:"Elige la metodología pertinente para abordar el problema diagnosticado."},
+ {n:3,name:"Selecciona herramientas de CANVAS-UTEM pertinentes para su metodología."},
+ {n:4,name:"Configura las herramientas seleccionadas en el aula de CANVAS-UTEM"},
+ {n:5,name:"Justifica la pertinencia de la metodología y de las herramientas elegidas según su diagnóstico y el Modelo Educativo UTEM."}];
+var ITEMS=[
+ {n:1,label:"Diagnóstico del caso, contexto y reflexión docente",ind:1,max:20},
+ {n:2,label:"Selección de metodología activa",ind:2,max:20},
+ {n:3,label:"Selección de herramientas en CANVAS-UTEM",ind:3,max:15},
+ {n:4,label:"Configuración de herramientas en Canvas UTEM",ind:4,max:25},
+ {n:5,label:"Fundamentación, reflexión crítica y referentes",ind:5,max:20}];
+var STU=[
+ ["E01",[20,20,15,25,15]],["E02",[15,20,15,18,10]],["E03",[20,20,11,25,10]],
+ ["E04",[15,15,11,18,1]],["E05",[10,20,7,12,1]],["E06",[15,20,11,18,10]],
+ ["E07",[20,20,15,25,15]],["E08",[10,15,7,12,1]],["E09",[15,20,15,18,10]],
+ ["E10",[10,15,11,12,1]],["E11",[15,20,11,25,10]],["E12",[1,10,7,12,1]],
+ ["E13",[15,20,11,18,10]],["E14",[10,15,7,12,0]],["E15",[20,20,15,18,10]]];
+
+/* ===== Cálculos ===== */
+var EPS=1e-9;
+function fmt(x,d){return x.toLocaleString("es-CL",{minimumFractionDigits:d,maximumFractionDigits:d})}
+function pct(x){return fmt(Math.round(x*100+1e-9),0)+" %"}
+function nivel(p){return p>=SPEC.logrado-EPS?"L":(p>=SPEC.parcial-EPS?"P":"N")}
+var NIV={L:{txt:"Logrado",ico:"✔",cls:"ok"},P:{txt:"Parcialmente logrado",ico:"◐",cls:"mid"},N:{txt:"No logrado",ico:"✖",cls:"bad"}};
+function nota(total){
+  var cut=SPEC.exigencia*SPEC.total, v;
+  v=total<cut?1+3*total/cut:4+3*(total-cut)/(SPEC.total*(1-SPEC.exigencia));
+  return Math.round(v*10+EPS)/10;
+}
+var N=STU.length;
+var rows=STU.map(function(s){
+  var total=s[1].reduce(function(a,b){return a+b},0);
+  var indPct=INDS.map(function(ind){
+    var o=0,m=0;ITEMS.forEach(function(it,i){if(it.ind===ind.n){o+=s[1][i];m+=it.max}});return o/m;});
+  return {code:s[0],sc:s[1],total:total,pLogro:total/SPEC.total,nota:nota(total),indPct:indPct,indNiv:indPct.map(nivel)};
+});
+var indStats=INDS.map(function(ind,k){
+  var avg=rows.reduce(function(a,r){return a+r.indPct[k]},0)/N;
+  var c={L:0,P:0,N:0};rows.forEach(function(r){c[r.indNiv[k]]++});
+  return {n:ind.n,name:ind.name,avg:avg,niv:nivel(avg),c:c,items:ITEMS.filter(function(i){return i.ind===ind.n})};
+});
+var itemStats=ITEMS.map(function(it,i){
+  var avg=rows.reduce(function(a,r){return a+r.sc[i]},0)/N;
+  var d=avg/it.max;
+  return {n:it.n,label:it.label,ind:it.ind,max:it.max,avg:avg,dif:d,out:(d<SPEC.difLow||d>SPEC.difHigh)};
+});
+var avgNota=rows.reduce(function(a,r){return a+r.nota},0)/N;
+var pAprob=rows.filter(function(r){return r.nota>=4-EPS}).length/N;
+var avgLogro=rows.reduce(function(a,r){return a+r.pLogro},0)/N;
+
+/* ===== Utilidades de DOM ===== */
+function el(t,cls,html){var e=document.createElement(t);if(cls)e.className=cls;if(html!==undefined)e.innerHTML=html;return e}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function tip(node,text){node.setAttribute("data-tip",text);node.setAttribute("tabindex","0");node.setAttribute("aria-label",text.replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim())}
+function table(headers,rowsData,numCols){
+  var h="<table><thead><tr>"+headers.map(function(x,i){return "<th"+(numCols&&numCols.indexOf(i)>-1?' class="n"':"")+">"+x+"</th>"}).join("")+"</tr></thead><tbody>";
+  rowsData.forEach(function(r){h+="<tr>"+r.map(function(x,i){return "<td"+(numCols&&numCols.indexOf(i)>-1?' class="n"':"")+">"+x+"</td>"}).join("")+"</tr>"});
+  return h+"</tbody></table>";
+}
+function badge(l){var n=NIV[l];return '<span class="badge '+n.cls+'"><span aria-hidden="true">'+n.ico+'</span> '+n.txt+'</span>'}
+
+/* ===== Encabezado y cifras clave ===== */
+document.getElementById("m-instr").textContent=SPEC.instrumento;
+document.getElementById("m-n").textContent=N;
+document.getElementById("m-i").textContent=ITEMS.length;
+document.getElementById("m-obj").textContent=SPEC.objetivo;
+(function(){
+  var k=[
+   [String(N),"Estudiantes evaluados",""],
+   [fmt(avgNota,2),"Promedio de nota","Escala 1,0 a 7,0"],
+   [pct(pAprob),"Con nota 4,0 o más",rows.filter(function(r){return r.nota>=4-EPS}).length+" de "+N+" estudiantes"],
+   [pct(avgLogro),"Logro promedio","Sobre "+SPEC.total+" puntos"]];
+  var box=document.getElementById("kpis");
+  k.forEach(function(x){box.appendChild(el("div","kpi",'<div class="v">'+x[0]+'</div><div class="l">'+x[1]+'</div>'+(x[2]?'<div class="n">'+x[2]+'</div>':"")))});
+})();
+
+/* ===== 3. Logro por indicador ===== */
+(function(){
+  var box=document.getElementById("c-logro");
+  var axis=el("div","axis");
+  axis.innerHTML='<span class="l" style="left:0">0 %</span><span style="left:50%">50 %</span><span style="left:75%">75 %</span><span class="r" style="left:100%">100 %</span>';
+  box.appendChild(axis);
+  indStats.forEach(function(s){
+    var r=el("div","hrow");
+    r.appendChild(el("div","name","I"+s.n+" · "+esc(s.name)));
+    r.appendChild(el("div","info",'<span class="pct">'+pct(s.avg)+'</span>'+badge(s.niv)));
+    var t=el("div","track");
+    var f=el("div","fill "+NIV[s.niv].cls);f.style.width=(s.avg*100)+"%";
+    tip(f,"<b>I"+s.n+"</b> "+esc(s.name)+"<br>Logro promedio: <b>"+pct(s.avg)+"</b><br>"+NIV[s.niv].ico+" "+NIV[s.niv].txt);
+    t.appendChild(f);
+    [50,75].forEach(function(v){var l=el("div","ref");l.style.left=v+"%";t.appendChild(l)});
+    r.appendChild(t);box.appendChild(r);
+  });
+  document.getElementById("t-logro").innerHTML=table(["Indicador","Logro promedio","Nivel"],
+    indStats.map(function(s){return ["I"+s.n+" · "+esc(s.name),pct(s.avg),NIV[s.niv].ico+" "+NIV[s.niv].txt]}),[1]);
+})();
+
+/* ===== 4. Estudiantes por nivel ===== */
+(function(){
+  var box=document.getElementById("c-niveles");
+  indStats.forEach(function(s){
+    var r=el("div","hrow");
+    r.appendChild(el("div","name","I"+s.n+" · "+esc(s.name)));
+    var st=el("div","stack");st.style.marginTop="6px";
+    ["L","P","N"].forEach(function(l){
+      var c=s.c[l];if(!c)return;
+      var g=el("div","seg "+NIV[l].cls,"<b>"+NIV[l].ico+" "+c+"</b>");
+      g.style.width=(c/N*100)+"%";
+      tip(g,"<b>I"+s.n+"</b><br>"+NIV[l].ico+" "+NIV[l].txt+": <b>"+c+"</b> de "+N+" estudiantes ("+pct(c/N)+")");
+      st.appendChild(g);
+    });
+    r.appendChild(st);box.appendChild(r);
+  });
+  document.getElementById("t-niveles").innerHTML=table(["Indicador","✔ Logrado","◐ Parcialmente logrado","✖ No logrado","Total"],
+    indStats.map(function(s){return ["I"+s.n+" · "+esc(s.name),s.c.L,s.c.P,s.c.N,N]}),[1,2,3,4]);
+})();
+
+/* ===== 5. Dificultad por ítem ===== */
+(function(){
+  var box=document.getElementById("c-dif");
+  var axis=el("div","axis");
+  axis.innerHTML='<span class="l" style="left:0">0</span><span style="left:30%">0,30</span><span style="left:85%">0,85</span><span class="r" style="left:100%">1</span>';
+  box.appendChild(axis);
+  indStats.forEach(function(s){
+    box.appendChild(el("div","grp","I"+s.n+" · "+esc(s.name)));
+    itemStats.filter(function(i){return i.ind===s.n}).forEach(function(it){
+      var r=el("div","hrow");
+      r.appendChild(el("div","name","Ítem "+it.n+" · "+esc(it.label)));
+      var inf=el("div","info",'<span class="pct">'+fmt(it.dif,2)+'</span>'+(it.out?'<span class="badge mid"><span aria-hidden="true">⚠</span> Fuera de rango '+(it.dif>SPEC.difHigh?"(sobre 0,85)":"(bajo 0,30)")+'</span>':'<span class="note">Dentro del rango</span>'));
+      r.appendChild(inf);
+      var t=el("div","track");
+      var f=el("div","fill "+(it.out?"out":"item"));f.style.width=(it.dif*100)+"%";
+      tip(f,"<b>Ítem "+it.n+"</b> "+esc(it.label)+"<br>Indicador I"+it.ind+"<br>Promedio: "+fmt(it.avg,2)+" de "+it.max+"<br>Dificultad: <b>"+fmt(it.dif,2)+"</b>"+(it.out?"<br>⚠ Fuera del rango 0,30 a 0,85":""));
+      t.appendChild(f);
+      [30,85].forEach(function(v){var l=el("div","ref");l.style.left=v+"%";t.appendChild(l)});
+      r.appendChild(t);box.appendChild(r);
+    });
+  });
+  document.getElementById("t-dif").innerHTML=table(["Ítem","Indicador","Puntaje máx.","Promedio obtenido","Dificultad","Alerta"],
+    itemStats.map(function(i){return [i.n+" · "+esc(i.label),"I"+i.ind,i.max,fmt(i.avg,2),fmt(i.dif,2),i.out?"⚠ Fuera de 0,30 a 0,85":"—"]}),[2,3,4]);
+})();
+
+/* ===== 6. Histograma de notas ===== */
+(function(){
+  var bins=[1,2,3,4,5,6],cnt=bins.map(function(b,i){
+    return rows.filter(function(r){return i===5?(r.nota>=6-EPS):(r.nota>=b-EPS&&r.nota<b+1-EPS)}).length});
+  var W=640,H=320,L=44,R=16,T=24,B=48,pw=W-L-R,ph=H-T-B;
+  var max=Math.max.apply(null,cnt),ym=Math.max(4,max+1);
+  var X=function(v){return L+(v-1)/6*pw},Y=function(v){return T+ph-v/ym*ph};
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Histograma de notas">';
+  s+='<defs><pattern id="pbad" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" style="fill:var(--bad-bg)"/><circle cx="4" cy="4" r="2.2" style="fill:var(--bad)"/></pattern></defs>';
+  for(var y=0;y<=ym;y++){s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(y)+'" y2="'+Y(y)+'" style="stroke:var(--line)"/><text class="m" x="'+(L-8)+'" y="'+(Y(y)+4)+'" text-anchor="end" font-size="12">'+y+'</text>'}
+  bins.forEach(function(b,i){
+    var x0=X(b)+3,w=pw/6-6,h=cnt[i]/ym*ph,bad=b<4;
+    var lab=i===5?"6,0 a 7,0":fmt(b,1)+" a "+fmt(b+0.9,1);
+    var tipTxt="<b>Notas "+lab+"</b><br>"+(bad?"✖ Bajo 4,0":"✔ 4,0 o más")+"<br>"+cnt[i]+" estudiante"+(cnt[i]===1?"":"s");
+    s+='<rect class="hbar" tabindex="0" data-tip="'+esc(tipTxt)+'" aria-label="'+esc(tipTxt.replace(/<[^>]+>/g," "))+'" x="'+x0+'" y="'+(Y(0)-h)+'" width="'+w+'" height="'+h+'" rx="3" style="'+(bad?"fill:url(#pbad);stroke:var(--bad)":"fill:var(--item-bg);stroke:var(--item)")+';stroke-width:2"/>';
+    s+='<text x="'+(x0+w/2)+'" y="'+(Y(0)-h-6)+'" text-anchor="middle" font-size="14" font-weight="700">'+cnt[i]+'</text>';
+    s+='<text class="m" x="'+(x0+w/2)+'" y="'+(H-T-4)+'" text-anchor="middle" font-size="12">'+(bad?"✖ ":"✔ ")+lab+'</text>';
+  });
+  s+='<line x1="'+X(4)+'" x2="'+X(4)+'" y1="'+(T-8)+'" y2="'+Y(0)+'" style="stroke:var(--ref)" stroke-width="3" stroke-dasharray="6 4"/>';
+  s+='<text x="'+X(4)+'" y="'+(T-11)+'" text-anchor="middle" font-size="13" font-weight="700">Nota 4,0</text>';
+  s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" style="stroke:var(--ink)"/>';
+  s+='<text class="m" x="'+(W/2)+'" y="'+(H-2)+'" text-anchor="middle" font-size="12">Tramo de nota</text>';
+  s+='<text class="m" transform="translate(12,'+(T+ph/2)+') rotate(-90)" text-anchor="middle" font-size="12">Estudiantes</text>';
+  s+='</svg>';
+  document.getElementById("c-hist").innerHTML=s;
+  document.getElementById("t-hist").innerHTML=table(["Tramo de nota","Estudiantes","Respecto de 4,0"],
+    bins.map(function(b,i){return [i===5?"6,0 a 7,0":fmt(b,1)+" a "+fmt(b+0.9,1),cnt[i],b<4?"✖ Bajo 4,0":"✔ 4,0 o más"]}),[1]);
+})();
+
+/* ===== 7. Estudiantes que requieren apoyo ===== */
+(function(){
+  var ap=rows.filter(function(r){return r.nota<4-EPS||r.indNiv.filter(function(x){return x==="N"}).length>=2});
+  ap.sort(function(a,b){return a.nota-b.nota});
+  var box=document.getElementById("t-apoyo");
+  if(!ap.length){box.innerHTML="<p>Ningún estudiante cumple el criterio.</p>";return}
+  box.innerHTML='<table class="sup"><thead><tr><th>Código</th><th class="n">Nota</th><th>Indicadores no logrados</th></tr></thead><tbody>'+
+   ap.map(function(r){
+     var nl=[];r.indNiv.forEach(function(x,k){if(x==="N")nl.push("<li><b>I"+INDS[k].n+"</b> · "+esc(INDS[k].name)+" ("+pct(r.indPct[k])+")</li>")});
+     return "<tr><td><b>"+r.code+"</b></td><td class='n'>"+(r.nota<4?'<span class="risk">✖ '+fmt(r.nota,1)+'</span>':fmt(r.nota,1))+"</td><td>"+(nl.length?"<ul>"+nl.join("")+"</ul>":"Ninguno")+"</td></tr>";
+   }).join("")+"</tbody></table>";
+})();
+
+/* ===== 8. Observaciones (preguntas para el docente) ===== */
+(function(){
+  var ul=document.getElementById("obs");
+  var o=[
+   {tag:"Aprendizaje o ítem: los datos no lo separan",
+    q:"El indicador I5 (justifica la pertinencia con el Modelo Educativo UTEM) tiene el logro más bajo: 35 %. Ningún estudiante obtiene el puntaje completo (0 de 15), 7 obtienen 10 de 20 y 6 obtienen 0 o 1 punto. ¿Qué parte de la fundamentación cuesta más: justificar con el modelo educativo, la reflexión crítica o citar referentes? ¿El ítem junta tres exigencias y hace difícil llegar al puntaje máximo?"},
+   {tag:"Parece del aprendizaje",
+    q:"Los 5 estudiantes con nota bajo 4,0 (E05, E08, E10, E12 y E14) están en No logrado en I4 (configuración de herramientas) y en I5, y cuatro de ellos también en I3 (E10 queda en Parcial). Además, E04 queda en No logrado en I5. ¿Qué tienen en común esos estudiantes antes de configurar y fundamentar sus herramientas? ¿Qué apoyo necesitan, y conviene dárselo en I4 e I5 a la vez?"},
+   {tag:"Parece del ítem",
+    q:"El ítem 2 (selección de metodología activa) es el más fácil: dificultad 0,90, sobre el 0,85 de referencia. 14 de 15 estudiantes están en Logrado y 10 obtienen el puntaje completo. En cambio, la fundamentación (I5) tiene 35 % de logro. ¿Los estudiantes eligen bien la metodología pero no logran justificarla, o el criterio de selección pide menos que el de fundamentación? ¿Discrimina el ítem 2 lo que se quiere evaluar?"}];
+  o.forEach(function(x){ul.appendChild(el("li","",'<span class="tag">'+x.tag+'</span><p>'+esc(x.q)+'</p>'))});
+  document.getElementById("obs-note").textContent="Nota de lectura: cada indicador tiene un solo ítem, por lo que con estos datos no se puede separar con certeza un problema del ítem de un problema del aprendizaje. Se señala cuál parece más probable.";
+})();
+
+/* ===== Tooltip (mouse, teclado y toque) ===== */
+(function(){
+  var tp=document.getElementById("tip"),pinned=null;
+  function show(node,x,y){
+    tp.innerHTML=node.getAttribute("data-tip");tp.style.display="block";
+    var w=tp.offsetWidth,h=tp.offsetHeight,vw=window.innerWidth,vh=window.innerHeight;
+    var px=Math.min(Math.max(8,x+14),vw-w-8),py=y+16+h>vh?y-h-12:y+16;
+    tp.style.left=px+"px";tp.style.top=Math.max(8,py)+"px";
+  }
+  function hide(){tp.style.display="none";pinned=null}
+  function find(t){return t.closest?t.closest("[data-tip]"):null}
+  document.addEventListener("mousemove",function(e){var n=find(e.target);if(n)show(n,e.clientX,e.clientY);else if(!pinned)hide()});
+  document.addEventListener("focusin",function(e){var n=find(e.target);if(n){var r=n.getBoundingClientRect();show(n,r.left+r.width/2,r.top)}});
+  document.addEventListener("focusout",hide);
+  document.addEventListener("click",function(e){var n=find(e.target);if(n){pinned=n;show(n,e.clientX,e.clientY)}else hide()});
+  window.addEventListener("scroll",hide,{passive:true});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")hide()});
+})();
+
+/* ===== Filtro por indicador ===== */
+(function(){
+  var sel=0,chips=document.getElementById("chips"),fsel=document.getElementById("fsel");
+  // etiquetar elementos con su indicador
+  function tagRows(cid,inds){var rs=document.querySelectorAll("#"+cid+" .hrow");rs.forEach(function(r,i){r.setAttribute("data-ind",inds[i])})}
+  tagRows("c-logro",indStats.map(function(x){return x.n}));
+  tagRows("c-niveles",indStats.map(function(x){return x.n}));
+  tagRows("c-dif",itemStats.map(function(x){return x.ind}));
+  document.querySelectorAll("#c-dif .grp").forEach(function(g,i){g.setAttribute("data-ind",indStats[i].n)});
+  function tagTable(tid,inds){document.querySelectorAll("#"+tid+" tbody tr").forEach(function(r,i){r.setAttribute("data-ind",inds[i])})}
+  tagTable("t-logro",indStats.map(function(x){return x.n}));
+  tagTable("t-niveles",indStats.map(function(x){return x.n}));
+  tagTable("t-dif",itemStats.map(function(x){return x.ind}));
+  function apply(){
+    document.querySelectorAll("[data-ind]").forEach(function(n){n.hidden=sel!==0&&Number(n.getAttribute("data-ind"))!==sel});
+    document.body.classList.toggle("filtered",sel!==0);
+    var btns=chips.querySelectorAll("button");
+    btns.forEach(function(b){b.setAttribute("aria-pressed",String(Number(b.getAttribute("data-v"))===sel))});
+    fsel.textContent=sel===0?"Mostrando los 5 indicadores.":"Mostrando solo I"+sel+" · "+INDS[sel-1].name;
+  }
+  [{v:0,t:"Todos"}].concat(INDS.map(function(i){return {v:i.n,t:"I"+i.n}})).forEach(function(o){
+    var b=el("button","chip",o.t);b.type="button";b.setAttribute("data-v",o.v);
+    if(o.v){b.title=INDS[o.v-1].name}
+    b.addEventListener("click",function(){sel=o.v;apply()});
+    chips.appendChild(b);
+  });
+  apply();
+})();
+
+/* ===== Botón "Ver datos" global ===== */
+(function(){
+  var b=document.getElementById("toggleAll"),open=false;
+  b.addEventListener("click",function(){
+    open=!open;
+    document.querySelectorAll("details.data").forEach(function(d){d.open=open});
+    b.setAttribute("aria-pressed",open);
+    b.textContent=open?"Ocultar datos de todos los gráficos":"Ver datos de todos los gráficos";
+  });
+})();
+</script>
+</body>
+</html>
